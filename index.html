@@ -1616,7 +1616,7 @@ table.rs tr.is-flagged td:first-child,table.rs tr.is-flagged td:nth-child(2){box
       <p>We are fully insured for public liability. That cover responds to our negligence, our equipment, our setup, our anchoring. It does not cover injury arising from unsupervised use or from breaking these terms, which remains your responsibility as the hirer.</p>
 
       <h3>9. Your information</h3>
-      <p>We keep your name, contact number and address to deliver your booking and to contact you about it. We do not sell or share it. You may ask us to delete it once your booking is complete.</p>
+      <p>We keep your name, contact number and address to deliver your booking and to contact you about it. We do not sell or share it. You may ask us to delete it once your booking is complete. The enquiry form on our website is delivered to our inbox by Web3Forms, which also records the sender&rsquo;s IP address to help block spam.</p>
 
     </div>
   </section>
@@ -1891,6 +1891,9 @@ function cbDeliveryFee(km){
    different IIFE - so that fallback threw ReferenceError and the visitor
    got no message at all when the relay failed. */
 var CAREBOUNCE_WA = '27650782754';
+/* Web3Forms access key. Not a secret: it has to be in the page for the form
+   to work at all, and it only lets a visitor post to our own inbox. */
+var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
 
 (function(){
   /* The bundle discount: a rand ladder, not a percentage.
@@ -2069,11 +2072,11 @@ var CAREBOUNCE_WA = '27650782754';
   update();
 
   /* ---- the enquiry itself -----------------------------------------------
-     Same relay as the party form. GitHub Pages has no server, so FormSubmit
+     Same relay as the party form. GitHub Pages has no server, so Web3Forms
      passes it to info@carebounce.co.za; if that is down the visitor is handed
      WhatsApp with everything already typed, rather than losing the enquiry. */
   if(form){
-    var ENDPOINT = 'https://formsubmit.co/ajax/info@carebounce.co.za';
+    var ENDPOINT = 'https://api.web3forms.com/submit';
     var head  = document.getElementById('xHead');
     var done  = document.getElementById('xDone');
     var msg   = document.getElementById('xMsg');
@@ -2140,28 +2143,32 @@ var CAREBOUNCE_WA = '27650782754';
         'Interested in': form.dataset.items || 'nothing ticked',
         'Total quoted': form.dataset.total || 'not calculated',
         'Notes': v('xnote') || '-',
-        '_subject': 'Experience enquiry - ' + name + ', ' + (pretty || date) + ', ' + where,
-        '_replyto': email,
-        '_template': 'table',
-        '_captcha': 'false'
+        'access_key': WEB3FORMS_KEY,
+        'subject': 'Experience enquiry - ' + name + ', ' + (pretty || date) + ', ' + where,
+        'from_name': 'CaRe Bounce website',
+        'replyto': email,
+        'botcheck': ''
       };
 
       form.dataset.sending = '1';
       if(send){ send.textContent = 'Sending\u2026'; send.disabled = true; }
 
+      /* 20 seconds, then stop waiting. A button stuck on "Sending..." reads as
+         a broken site, and the hand-off below keeps the enquiry alive. */
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 20000);
+
       fetch(ENDPOINT, {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
       })
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(function(d){
-        /* FormSubmit can answer 200 OK and still not have sent anything: the
-           body then reads {"success":"false"}. Checking only the status in that
-           case shows the customer "we will come back to you today" while the
-           enquiry is gone, which is worse than an honest error, because the
-           WhatsApp fallback below never gets offered. The body has to agree too. */
-        if(d && String(d.success) === 'false') throw new Error(d.message || 'relay refused');
+        /* Web3Forms answers {"success": true}. Anything else, a 200 included, means
+           the enquiry never reached the inbox, so we must not claim it did. */
+        if(!d || d.success !== true) throw new Error((d && d.message) || 'relay refused');
         return d;
       })
       .then(function(){
@@ -2172,7 +2179,8 @@ var CAREBOUNCE_WA = '27650782754';
         done.hidden = false;
         done.scrollIntoView({behavior:'smooth', block:'center'});
       })
-      .catch(function(){
+      .catch(function(err){
+        var slow = err && err.name === 'AbortError';
         var lines = ['Hi CaRe Bounce, I would like to enquire about an occasion.', '',
           'Name: ' + name, 'WhatsApp: ' + phone, 'Date: ' + (pretty || date),
           'Suburb: ' + where, 'Surface: ' + (v('xsurface') ? sel('xsurface') : '-')];
@@ -2180,11 +2188,14 @@ var CAREBOUNCE_WA = '27650782754';
         if(form.dataset.sel) lines.push('Interested in: ' + form.dataset.sel);
         var nt = v('xnote'); if(nt) lines.push('', nt);
         var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
-        showErr('That did not go through on our side. <a href="' + url + '" target="_blank" '
-          + 'rel="noopener">Send it on WhatsApp instead</a>. Everything you typed is '
+        showErr((slow ? 'That is taking too long on our side. '
+               : 'That did not go through on our side. ')
+          + '<a href="' + url + '" target="_blank" '
+          + 'rel="noopener">Send the same message on WhatsApp instead</a>. Everything you typed is '
           + 'already in the message, you only have to press send.');
       })
       .then(function(){
+        clearTimeout(timer);
         form.dataset.sending = '';
         if(send){ send.textContent = 'Send it through'; send.disabled = false; }
       });
@@ -2421,10 +2432,10 @@ var CAREBOUNCE_WA = '27650782754';
 
   /* ---- where the enquiry actually goes ----------------------------------
      GitHub Pages has no server, so the form cannot post to us directly.
-     FormSubmit relays it to info@carebounce.co.za. If that ever fails the
+     Web3Forms relays it to info@carebounce.co.za. If that ever fails the
      visitor is handed a pre-filled WhatsApp message instead, so an enquiry
      is never silently lost - which is what this form used to do. */
-  var ENDPOINT = 'https://formsubmit.co/ajax/info@carebounce.co.za';
+  var ENDPOINT = 'https://api.web3forms.com/submit';
   var WA = CAREBOUNCE_WA;
 
   var errEl  = document.getElementById('qErr');
@@ -2507,28 +2518,32 @@ var CAREBOUNCE_WA = '27650782754';
       'Total quoted': text('sumTotal') || 'not calculated',
       'Surface': val('qsurface') ? label('qsurface') : 'not answered',
       'Heard about us': label('qheard') || 'not answered',
-      '_subject': 'Quote request - ' + name + ', ' + (pretty || date) + ', ' + where,
-      '_replyto': email,
-      '_template': 'table',
-      '_captcha': 'false'
+      'access_key': WEB3FORMS_KEY,
+      'subject': 'Quote request - ' + name + ', ' + (pretty || date) + ', ' + where,
+      'from_name': 'CaRe Bounce website',
+      'replyto': email,
+      'botcheck': ''
     };
 
     form.dataset.sending = '1';
     if(sendEl){ sendEl.textContent = 'Sending\u2026'; sendEl.disabled = true; }
 
+    /* 20 seconds, then stop waiting. A button stuck on "Sending..." reads as
+       a broken site, and the hand-off below keeps the enquiry alive. */
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 20000);
+
     fetch(ENDPOINT, {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
     })
     .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(d){
-      /* FormSubmit can answer 200 OK and still not have sent anything: the
-         body then reads {"success":"false"}. Checking only the status in that
-         case shows the customer "we will come back to you today" while the
-         enquiry is gone, which is worse than an honest error, because the
-         WhatsApp fallback below never gets offered. The body has to agree too. */
-      if(d && String(d.success) === 'false') throw new Error(d.message || 'relay refused');
+      /* Web3Forms answers {"success": true}. Anything else, a 200 included, means
+           the enquiry never reached the inbox, so we must not claim it did. */
+      if(!d || d.success !== true) throw new Error((d && d.message) || 'relay refused');
       return d;
     })
     .then(function(){
@@ -2540,18 +2555,22 @@ var CAREBOUNCE_WA = '27650782754';
       done.hidden = false;
       done.scrollIntoView({behavior:'smooth', block:'center'});
     })
-    .catch(function(){
+    .catch(function(err){
+      var slow = err && err.name === 'AbortError';
       /* the relay is down - hand them WhatsApp with everything already typed */
       var lines = ['Hi CaRe Bounce, I would like a quote.', '',
         'Name: ' + name, 'WhatsApp: ' + phone, 'Party date: ' + (pretty || date),
         'Suburb: ' + where, 'Surface: ' + (val('qsurface') ? label('qsurface') : '-'), 'Package: ' + label('qpack')];
       var t = text('sumTotal'); if(t) lines.push('Total quoted: ' + t);
       var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
-      showErr('That did not go through on our side. <a href="' + url + '" target="_blank" '
-        + 'rel="noopener">Send it on WhatsApp instead</a>. Everything you typed is '
+      showErr((slow ? 'That is taking too long on our side. '
+               : 'That did not go through on our side. ')
+          + '<a href="' + url + '" target="_blank" '
+        + 'rel="noopener">Send the same message on WhatsApp instead</a>. Everything you typed is '
         + 'already in the message, you only have to press send.');
     })
     .then(function(){
+      clearTimeout(timer);
       form.dataset.sending = '';
       if(sendEl){ sendEl.textContent = 'Send it through'; sendEl.disabled = false; }
     });

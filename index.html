@@ -806,18 +806,23 @@ table.rs tr.is-flagged td:first-child,table.rs tr.is-flagged td:nth-child(2){box
 .cb-combo{position:relative}
 .cb-combo input{width:100%}
 select.cb-hidden{display:none}
+/* Use the sheet's own tokens, never a literal and never `inherit`. The first
+   version of this used var(--card,#fff), and --card does not exist here, so in
+   dark mode the panel fell back to white while the text inherited the dark
+   theme's near-white ink. Unreadable on a phone at night, which is exactly
+   when people book. */
 .cb-combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;
-  max-height:260px;overflow-y:auto;background:var(--card,#fff);
-  border:1px solid rgba(0,0,0,.14);border-radius:12px;
-  box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px}
+  max-height:260px;overflow-y:auto;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);padding:4px}
 .cb-combo-list[hidden]{display:none}
 .cb-combo-list button{display:block;width:100%;text-align:left;border:0;
-  background:none;font:inherit;color:inherit;padding:10px 12px;border-radius:8px;
+  background:none;font:inherit;color:var(--ink);padding:12px;border-radius:8px;
   cursor:pointer;line-height:1.3}
 .cb-combo-list button:hover,
-.cb-combo-list button[aria-selected="true"]{background:rgba(0,0,0,.06)}
+.cb-combo-list button[aria-selected="true"]{background:var(--sunk)}
 .cb-combo-list .cb-km{float:right;color:var(--muted);font-size:13px;padding-left:10px}
-.cb-combo-list .cb-none{padding:10px 12px;color:var(--muted)}
+.cb-combo-list .cb-none{padding:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -4397,7 +4402,18 @@ var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
       if(b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
     }
 
-    input.addEventListener('focus', function(){ render(input.value); });
+    input.addEventListener('focus', function(){
+      render(input.value);
+      /* On a phone the keyboard eats the bottom half of the screen and the
+         list opens downwards into it. Lift the field towards the top so the
+         list has somewhere to go. */
+      if(window.innerWidth < 760){
+        setTimeout(function(){
+          var top = wrap.getBoundingClientRect().top;
+          if(top > 120) window.scrollBy({ top: top - 110, behavior: 'smooth' });
+        }, 300);
+      }
+    });
     input.addEventListener('input', function(){ render(input.value); });
 
     input.addEventListener('keydown', function(e){

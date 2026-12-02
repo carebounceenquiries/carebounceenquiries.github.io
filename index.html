@@ -798,6 +798,26 @@ table.rs tr.is-flagged td:first-child,table.rs tr.is-flagged td:nth-child(2){box
 
 
 
+
+/* ---- suburb search -------------------------------------------------------
+   125 suburbs in a native select is a scroll wheel on a phone. The select
+   stays exactly where it was, hidden, still named, still the thing every
+   delivery calculation reads. This is only a nicer way to set it. */
+.cb-combo{position:relative}
+.cb-combo input{width:100%}
+select.cb-hidden{display:none}
+.cb-combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;
+  max-height:260px;overflow-y:auto;background:var(--card,#fff);
+  border:1px solid rgba(0,0,0,.14);border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px}
+.cb-combo-list[hidden]{display:none}
+.cb-combo-list button{display:block;width:100%;text-align:left;border:0;
+  background:none;font:inherit;color:inherit;padding:10px 12px;border-radius:8px;
+  cursor:pointer;line-height:1.3}
+.cb-combo-list button:hover,
+.cb-combo-list button[aria-selected="true"]{background:rgba(0,0,0,.06)}
+.cb-combo-list .cb-km{float:right;color:var(--muted);font-size:13px;padding-left:10px}
+.cb-combo-list .cb-none{padding:10px 12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1064,7 +1084,7 @@ table.rs tr.is-flagged td:first-child,table.rs tr.is-flagged td:nth-child(2){box
               <option data-km="17">Noordwyk</option><option data-km="17">Olifantsfontein</option><option data-km="17">Sagewood</option>
               <option data-km="18">Erand Gardens</option><option data-km="18">Grand Central</option><option data-km="18">Halfway House</option>
               <option data-km="18">President Park</option><option data-km="18">Randjespark</option><option data-km="18">Summerset</option>
-              <option data-km="19">Halfway Gardens</option><option data-km="20">Blue Hills</option><option data-km="20">Vorna Valley</option>
+              <option data-km="19">Halfway Gardens</option><option data-km="19">Kaalfontein</option><option data-km="20">Blue Hills</option><option data-km="20">Vorna Valley</option>
               <option data-km="22">Beaulieu</option><option data-km="22">Crowthorne</option><option data-km="22">Waterfall City</option>
               <option data-km="24">Kyalami</option><option data-km="25">Country View</option><option data-km="27">Barbeque Downs</option>
             </optgroup>
@@ -2002,7 +2022,7 @@ var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
         dAmt.textContent = carriage === 0 ? 'Free' : rand(carriage);
         if(subFee){
           subFee.hidden = false;
-          subFee.textContent = where.km + 'km from us \u2014 ' +
+          subFee.textContent = where.km + 'km from us, ' +
             (carriage === 0 ? 'delivery is free' : 'delivery ' + rand(carriage));
         }
       }
@@ -4260,6 +4280,170 @@ var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
      is what fills that gap, which is the job it should be doing. On a decent
      connection the switch happens in a fraction of a second. */
   timer = setTimeout(showClip, 120);
+})();
+</script>
+
+<script>
+/* ---- type to find your suburb --------------------------------------------
+   Caron tested the quote form on an iPhone: picking one of 125 suburbs meant
+   spinning a wheel. This puts a text box in front of each suburb select and
+   filters as you type.
+
+   It deliberately changes nothing about how pricing works. The select is still
+   there, still named "suburb", still holds the value, still carries data-km.
+   Choosing from the list sets select.value and fires a real change event, so
+   every existing listener - the delivery fee, the summary line, the "somewhere
+   else" panel, both validators - runs exactly as it did before. If this script
+   fails for any reason the select simply stays visible and everything works. */
+(function(){
+  function enhance(sel){
+    if(!sel || sel.dataset.cbCombo) return;
+    sel.dataset.cbCombo = '1';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cb-combo';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('autocapitalize', 'words');
+    input.placeholder = 'Start typing your suburb\u2026';
+    var lab = document.querySelector('label[for="' + sel.id + '"]');
+    if(lab) input.id = sel.id + 'Search', lab.setAttribute('for', input.id);
+    wrap.insertBefore(input, sel);
+
+    var list = document.createElement('div');
+    list.className = 'cb-combo-list';
+    list.hidden = true;
+    wrap.appendChild(list);
+
+    sel.classList.add('cb-hidden');
+
+    /* every real option, with the group it came from */
+    var items = [];
+    [].forEach.call(sel.options, function(o){
+      if(!o.value && !o.getAttribute('data-km')) return;      /* placeholder */
+      var group = o.parentNode && o.parentNode.tagName === 'OPTGROUP'
+        ? o.parentNode.label : '';
+      items.push({ value: o.value, text: (o.textContent || '').trim(),
+                   km: o.getAttribute('data-km'), group: group });
+    });
+
+    var active = -1;
+
+    function close(){
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      active = -1;
+    }
+
+    function pick(it){
+      sel.value = it.value;
+      input.value = it.text;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      close();
+    }
+
+    function render(q){
+      q = (q || '').trim().toLowerCase();
+      var hits = items.filter(function(it){
+        if(!q) return true;
+        return it.text.toLowerCase().indexOf(q) > -1
+            || (it.group && it.group.toLowerCase().indexOf(q) === 0);
+      });
+      /* "somewhere else" is always worth offering, never filtered away */
+      var other = items.filter(function(it){ return it.value === 'other'; });
+      if(other.length && hits.indexOf(other[0]) === -1) hits = hits.concat(other);
+
+      list.textContent = '';
+      if(!hits.length){
+        var none = document.createElement('div');
+        none.className = 'cb-none';
+        none.textContent = 'No match. Pick \u201cSomewhere else\u201d and type it in.';
+        list.appendChild(none);
+      }
+      hits.slice(0, 40).forEach(function(it, n){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        if(it.km){
+          var km = document.createElement('span');
+          km.className = 'cb-km';
+          km.textContent = it.km + ' km';
+          b.appendChild(km);
+        }
+        b.appendChild(document.createTextNode(it.text));
+        b.addEventListener('mousedown', function(e){ e.preventDefault(); pick(it); });
+        list.appendChild(b);
+        if(n === 0) active = 0;
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      mark();
+    }
+
+    function buttons(){ return [].slice.call(list.querySelectorAll('button')); }
+
+    function mark(){
+      buttons().forEach(function(b, n){
+        b.setAttribute('aria-selected', n === active ? 'true' : 'false');
+      });
+      var b = buttons()[active];
+      if(b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+    }
+
+    input.addEventListener('focus', function(){ render(input.value); });
+    input.addEventListener('input', function(){ render(input.value); });
+
+    input.addEventListener('keydown', function(e){
+      var bs = buttons();
+      if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        e.preventDefault();
+        if(list.hidden){ render(input.value); return; }
+        active += (e.key === 'ArrowDown' ? 1 : -1);
+        if(active < 0) active = bs.length - 1;
+        if(active >= bs.length) active = 0;
+        mark();
+      } else if(e.key === 'Enter'){
+        if(!list.hidden && bs[active]){ e.preventDefault(); bs[active].dispatchEvent(new MouseEvent('mousedown')); }
+      } else if(e.key === 'Escape'){
+        close();
+      }
+    });
+
+    /* If they type something and wander off without choosing, the box would
+       keep showing what they typed while the select still holds the old
+       suburb - so the text and the price would disagree. Put the box back to
+       whatever the select actually holds. */
+    input.addEventListener('blur', function(){
+      setTimeout(function(){
+        close();
+        var o = sel.options[sel.selectedIndex];
+        input.value = (sel.value && o) ? (o.textContent || '').trim() : '';
+      }, 120);
+    });
+
+    /* if anything else sets the select, keep the box in step */
+    sel.addEventListener('change', function(){
+      var o = sel.options[sel.selectedIndex];
+      if(o && sel.value) input.value = (o.textContent || '').trim();
+      if(!sel.value) input.value = '';
+    });
+  }
+
+  function go(){
+    enhance(document.getElementById('qsuburb'));
+    enhance(document.getElementById('xsuburb'));
+  }
+
+  /* the experiences list is cloned from the party one at load, so wait */
+  if(document.readyState === 'complete') go();
+  else window.addEventListener('load', go);
 })();
 </script>
 </body>

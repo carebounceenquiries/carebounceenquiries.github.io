@@ -824,6 +824,20 @@ select.cb-hidden{display:none}
 .cb-combo-list .cb-km{float:right;color:var(--muted);font-size:13px;padding-left:10px}
 .cb-combo-list .cb-none{padding:12px;color:var(--muted)}
 </style>
+
+<style>
+/* the cookie question: one bar, bottom of the screen, only ever asked once */
+.cb-consent{position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--navy,#14243F);
+  color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  justify-content:center;box-shadow:0 -6px 24px rgba(0,0,0,.22);font-size:14.5px;line-height:1.55}
+.cb-consent p{margin:0;max-width:62ch}
+.cb-consent a{color:#fff;text-decoration:underline}
+.cb-consent-btns{display:flex;gap:10px;flex:0 0 auto}
+.cb-consent button{font:600 14.5px/1 inherit;border:0;border-radius:999px;padding:11px 20px;
+  cursor:pointer;background:var(--sun,#F6C445);color:var(--navy,#14243F)}
+.cb-consent button.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+@media (max-width:620px){.cb-consent{justify-content:flex-start}}
+</style>
 </head>
 <body>
 <header class="hdr">
@@ -848,6 +862,7 @@ select.cb-hidden{display:none}
       <a href="#exp-hire" data-when="experiences">What we bring</a>
       <a href="#exp-occasions" data-when="experiences">Occasions</a>
       <a href="#terms" data-tab="terms">Terms</a>
+      <a href="#privacy" data-tab="privacy">Privacy</a>
       
     </nav>
     <button class="menubtn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteNav">
@@ -1647,6 +1662,136 @@ select.cb-hidden{display:none}
   </section>
 </div><!-- /terms -->
 
+<div id="privacy" hidden>
+  <section class="wrap section" style="padding-block:34px 72px">
+    <a class="backlink" href="#top">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to the site
+    </a>
+    <div class="head" style="margin-top:20px">
+      <span class="eyebrow">Privacy</span>
+      <h2>What we do with your information</h2>
+      <p>This is our notice under section 18 of POPIA. Same idea as the terms: short enough that you will actually read it.</p>
+      <p class="terms-party">The responsible party is <b>CaRe Bounce Hire (Pty) Ltd</b>, registration number
+      2026/855134/07, a company registered in South Africa and trading as CaRe Bounce.
+      &ldquo;We&rdquo; and &ldquo;us&rdquo; below mean that company.</p>
+    </div>
+
+    <div class="doc">
+      <h3>1. What we collect</h3>
+      <p>When you fill in a form on this site: your name, your WhatsApp number, your email address, your suburb, the date you are asking about, the surface at your venue, and whatever you type in the note. If you message us on WhatsApp instead, we have whatever you send us there.</p>
+      <p>We ask for these because we cannot quote without them. There is nothing else being collected quietly in the background.</p>
+
+      <h3>2. Why we need it</h3>
+      <p>To work out your price, tell you whether the date is free, and find the address on the day. If you go ahead, the same details go onto your invoice and the hire agreement.</p>
+
+      <h3>3. Who else sees it</h3>
+      <ol>
+        <li><b>Web3Forms</b> carries the form from this page to our inbox.</li>
+        <li><b>Zoho</b> is where we write quotes and invoices.</li>
+        <li><b>Google</b>, but only if you allowed cookies, and only that a form was sent. Google does not get your name, your number or your email.</li>
+      </ol>
+      <p>We do not sell your details, and we do not hand them to anyone else.</p>
+
+      <h3>4. Cookies</h3>
+      <p>The site works without any. If you allow them, Google sets a cookie that tells us which advert brought you here, so we stop paying for the ones that do not work. You are asked once, your answer is stored on your own device, and saying no leaves nothing behind. To change your mind, clear this site&rsquo;s data in your browser and the question comes back.</p>
+
+      <h3>5. How long we keep it</h3>
+      <p>Invoices and signed hire agreements, five years, because tax law requires it. Enquiries that never turned into a booking we clear out once a year.</p>
+
+      <h3>6. What you can ask us to do</h3>
+      <p>You may ask what we hold about you, ask us to correct it, or ask us to delete it. Email <a href="mailto:info@carebounce.co.za">info@carebounce.co.za</a> and say which. We may need to keep the tax records in point 5 even if you ask us to delete the rest, and we will tell you if that applies.</p>
+      <p>You can also tell us to stop contacting you, at any point, and that is the end of it.</p>
+
+      <h3>7. If you are not happy</h3>
+      <p>Tell us first, at <a href="mailto:info@carebounce.co.za">info@carebounce.co.za</a>. If that does not sort it out, you can take it to the Information Regulator of South Africa: <a href="https://inforegulator.org.za" target="_blank" rel="noopener">inforegulator.org.za</a>, <a href="mailto:enquiries@inforegulator.org.za">enquiries@inforegulator.org.za</a>, or 0800 017 160. Complaints are lodged through their own eServices portal.</p>
+    </div>
+  </section>
+</div><!-- /privacy -->
+
+<script>
+/* ---- measurement, asked for rather than assumed ------------------------
+   Nothing loads and no cookie is set until the visitor says yes. The answer
+   lives in localStorage, not a cookie, so "no thanks" leaves nothing behind.
+
+   Fill in the four values from Google Ads. While AW_ID is empty the whole
+   thing is inert: no bar is shown, no script is fetched, cbTrack does
+   nothing. That is deliberate, so this can ship before the Ads side exists. */
+(function(){
+  var AW_ID         = 'AW-18587936533';   /* AW-XXXXXXXXXX, from Google Ads */
+  var AW_QUOTE      = 'otn5CPzJvMUdEJXOtZ9F';   /* conversion label: kids quote form sent */
+  var AW_EXPERIENCE = '2HxNCP_JvMUdEJXOtZ9F';   /* conversion label: experiences form sent */
+  var AW_WHATSAPP   = 'y8a0CMiJwcUdEJXOtZ9F';   /* conversion label: handed off to WhatsApp */
+
+  var KEY = 'carebounce-consent';
+  var LABELS = { quote: AW_QUOTE, experience: AW_EXPERIENCE, whatsapp: AW_WHATSAPP };
+  var loaded = false, queue = [];
+
+  function stored(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function remember(v){ try { localStorage.setItem(KEY, v); } catch(e){} }
+
+  function fire(label){
+    if(!label || !window.gtag) return;
+    window.gtag('event', 'conversion', { send_to: AW_ID + '/' + label });
+  }
+
+  function load(){
+    if(loaded || !AW_ID) return;
+    loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', AW_ID);
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(AW_ID);
+    document.head.appendChild(s);
+    while(queue.length){ fire(queue.shift()); }   /* gtag.js drains dataLayer when it arrives */
+  }
+
+  /* the only thing the rest of the page touches. Safe to call at any time. */
+  window.cbTrack = function(what){
+    var label = LABELS[what];
+    if(!label || stored() !== 'yes') return;
+    if(!loaded){ queue.push(label); load(); return; }
+    fire(label);
+  };
+
+  function ask(){
+    if(!AW_ID || stored()) return;
+    var bar = document.createElement('div');
+    bar.className = 'cb-consent';
+    bar.innerHTML = '<p>We use a Google cookie to see which advert brought you here, '
+      + 'so we stop paying for the ones that do not work. Nothing is set unless you say yes. '
+      + '<a href="#privacy">What we do with your information</a></p>'
+      + '<div class="cb-consent-btns">'
+      + '<button type="button" data-c="yes">Allow</button>'
+      + '<button type="button" data-c="no" class="ghost">No thanks</button>'
+      + '</div>';
+    document.body.appendChild(bar);
+    bar.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('button[data-c]') : null;
+      if(!b) return;
+      var yes = b.getAttribute('data-c') === 'yes';
+      remember(yes ? 'yes' : 'no');
+      if(yes) load();
+      if(bar.parentNode) bar.parentNode.removeChild(bar);
+    });
+  }
+
+  /* a WhatsApp hand-off is an enquiry too, and it is most of them */
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="wa.me"]') : null;
+    if(a) window.cbTrack('whatsapp');
+  }, true);
+
+  function start(){ if(stored() === 'yes') load(); ask(); }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', start);
+  } else { start(); }
+})();
+</script>
+
 
 
 
@@ -1820,7 +1965,7 @@ select.cb-hidden{display:none}
 
 /* ---- two views: the site, and the terms of hire ---- */
 (function(){
-  var VIEWS = ['home', 'kids', 'experiences', 'terms', 'research'];
+  var VIEWS = ['home', 'kids', 'experiences', 'terms', 'privacy', 'research'];
   var SECTION_OF = {
     packages: 'kids', quote: 'kids', gallery: 'kids', safety: 'kids',
     how: 'kids', areas: 'kids', faq: 'kids',
@@ -1839,6 +1984,7 @@ select.cb-hidden{display:none}
     kids: 'Jumping castle and soft play hire - Centurion, Midrand, Pretoria',
     experiences: 'Bubble tent, bubble house and white castle hire for grown-ups',
     terms: 'Terms of hire - CaRe Bounce',
+    privacy: 'Privacy notice - CaRe Bounce',
     research: 'Research \u2014 working page'
   };
   /* the header button belongs to whichever business you are looking at */
@@ -1847,6 +1993,7 @@ select.cb-hidden{display:none}
     kids:        { label: 'Check your date', href: '#quote' },
     experiences: { label: 'Enquire',         href: '#exp-enquire' },
     terms:       { label: 'Check your date', href: '#quote' },
+    privacy:     { label: 'Check your date', href: '#quote' },
     research:    { label: 'Back to the site',  href: '#home' }
   };
   var cta = document.getElementById('headCta');
@@ -2197,6 +2344,7 @@ var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
         return d;
       })
       .then(function(){
+        if(window.cbTrack) window.cbTrack('experience');
         msg.textContent = name + ', we will come back to you today about '
           + (pretty || 'the date') + ' in ' + where + '.';
         form.hidden = true;
@@ -2572,6 +2720,7 @@ var WEB3FORMS_KEY = '8c3af05f-e3ac-4225-866b-ddae2f5be2c0';
       return d;
     })
     .then(function(){
+      if(window.cbTrack) window.cbTrack('quote');
       msg.textContent = name + ', we will come back to you on WhatsApp today to confirm '
         + (pretty || 'the date') + ' in ' + where + '.';
       var headEl = document.getElementById('quoteHead');

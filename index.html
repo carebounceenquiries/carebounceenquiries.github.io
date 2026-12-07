@@ -828,12 +828,12 @@ select.cb-hidden{display:none}
 <style>
 /* the cookie question: one bar, bottom of the screen, only ever asked once */
 .cb-consent{position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--navy,#14243F);
-  color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
-  justify-content:center;box-shadow:0 -6px 24px rgba(0,0,0,.22);font-size:14.5px;line-height:1.55}
+  color:#fff;padding:11px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+  justify-content:center;box-shadow:0 -6px 24px rgba(0,0,0,.22);font-size:13.5px;line-height:1.45}
 .cb-consent p{margin:0;max-width:62ch}
 .cb-consent a{color:#fff;text-decoration:underline}
 .cb-consent-btns{display:flex;gap:10px;flex:0 0 auto}
-.cb-consent button{font:600 14.5px/1 inherit;border:0;border-radius:999px;padding:11px 20px;
+.cb-consent button{font:600 13.5px/1 inherit;border:0;border-radius:999px;padding:9px 17px;
   cursor:pointer;background:var(--sun,#F6C445);color:var(--navy,#14243F)}
 .cb-consent button.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
 @media (max-width:620px){.cb-consent{justify-content:flex-start}}
@@ -1761,8 +1761,8 @@ select.cb-hidden{display:none}
     if(!AW_ID || stored()) return;
     var bar = document.createElement('div');
     bar.className = 'cb-consent';
-    bar.innerHTML = '<p>We use a Google cookie to see which advert brought you here, '
-      + 'so we stop paying for the ones that do not work. Nothing is set unless you say yes. '
+    bar.innerHTML = '<p>We use a Google cookie to see which advert brought you here. '
+      + 'Nothing is stored on your device unless you tap Allow. '
       + '<a href="#privacy">What we do with your information</a></p>'
       + '<div class="cb-consent-btns">'
       + '<button type="button" data-c="yes">Allow</button>'

@@ -101,6 +101,39 @@ a{color:inherit}
 .ebrand-r{color:var(--coral)}
 .eyebrow{font-family:'Nunito',sans-serif;font-weight:800;font-size:12.5px;letter-spacing:2.6px;text-transform:uppercase;color:var(--muted)}
 
+/* ---------- reviews ---------- */
+/* A pull quote, not a testimonial card. Two short reviews in a boxed panel
+   across a 1140px page is mostly empty white; the measure is capped at 34em
+   so the line length stays readable and the block stays small. */
+.cb-reviews{padding-block:0 60px;text-align:center}
+.cb-reviews h2{font-size:clamp(23px,3vw,30px);margin-block:8px 0}
+.cb-rev-car{position:relative;max-width:34em;margin:30px auto 0}
+.cb-rev-show{display:grid;align-items:center;min-height:5.2em}
+.cb-rev{grid-area:1/1;margin:0;position:relative;
+  opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s}
+.cb-rev.on{opacity:1;visibility:visible;transition:opacity .38s ease .2s,visibility 0s}
+.cb-rev-q{display:block;font-family:'Fredoka',sans-serif;font-weight:400;
+  font-size:clamp(17px,2vw,20px);line-height:1.5;letter-spacing:-.1px;color:var(--ink)}
+.cb-rev-by{display:block;margin-top:14px;font-size:12.5px;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--muted)}
+.cb-rev-by b{font-weight:800;color:var(--muted)}
+.cb-stars{color:var(--sun);letter-spacing:1px;font-size:11px;vertical-align:1px}
+.cb-rev-hit{position:absolute;inset:-14px -16px;border-radius:var(--r-md)}
+.cb-rev-hit:hover{background:rgba(255,197,49,.09)}
+/* the opening mark is decoration: it sits behind the words and is not read out */
+.cb-quote{position:absolute;top:-34px;left:50%;transform:translateX(-50%);
+  font-family:'Fredoka',sans-serif;font-size:72px;line-height:1;color:var(--sun);
+  opacity:.38;pointer-events:none;z-index:0}
+.cb-rev-dots{display:flex;justify-content:center;gap:0;margin-top:22px}
+.cb-rev-dots button{width:20px;height:20px;padding:0;border:0;background:none;
+  appearance:none;cursor:pointer;display:grid;place-items:center}
+.cb-rev-dots button::before{content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--line);transition:background .25s,transform .25s}
+.cb-rev-dots button.on::before{background:var(--coral);transform:scale(1.25)}
+.cb-rev-link{margin-top:14px;font-size:12.5px;color:var(--muted)}
+.cb-rev-link a{color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.cb-rev{transition:none}}
+
 /* ---------- header ---------- */
 .hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--cream) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hdr-in{display:flex;align-items:center;gap:18px;padding-block:12px}
@@ -1356,6 +1389,76 @@ select.cb-hidden{display:none}
   </div>
 </section>
 
+
+<section class="wrap cb-reviews">
+  <span class="eyebrow">Reviews</span>
+  <h2>What people said</h2>
+  <div class="cb-rev-car" data-ms="4000">
+    <span class="cb-quote" aria-hidden="true">&ldquo;</span>
+    <div class="cb-rev-show">
+      <figure class="cb-rev on">
+        <span class="cb-rev-q">Was so professional!!!!! Communication great, was so on time. Great quality jumping castle!</span>
+        <span class="cb-rev-by"><span class="cb-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+          &nbsp; <b>Marizaan</b> &middot; Pretoria</span>
+        <a class="cb-rev-hit" href="https://www.google.com/maps/place/CaRe+Bounce/@-25.8690435,28.167835,10z/data=!4m8!3m7!1s0xa1fd248c6daf6d05:0x543b21a0a70085df!8m2!3d-25.8690435!4d28.167835!9m1!1b1!16s%2Fg%2F11p2m868d4" target="_blank" rel="noopener"
+           aria-label="Read Marizaan&rsquo;s five star review on Google"></a>
+      </figure>
+      <figure class="cb-rev">
+        <span class="cb-rev-q">Excellent service, outstanding product. Will be using them again!</span>
+        <span class="cb-rev-by"><span class="cb-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+          &nbsp; <b>Simone</b> &middot; Pretoria</span>
+        <a class="cb-rev-hit" href="https://www.google.com/maps/place/CaRe+Bounce/@-25.8690435,28.167835,10z/data=!4m8!3m7!1s0xa1fd248c6daf6d05:0x543b21a0a70085df!8m2!3d-25.8690435!4d28.167835!9m1!1b1!16s%2Fg%2F11p2m868d4" target="_blank" rel="noopener"
+           aria-label="Read Simone&rsquo;s five star review on Google"></a>
+      </figure>
+    </div>
+    <span class="cb-rev-dots"><button type="button" class="on" aria-label="Show review 1"></button><button type="button" aria-label="Show review 2"></button></span>
+  </div>
+  <p class="cb-rev-link"><a href="https://www.google.com/maps/place/CaRe+Bounce/@-25.8690435,28.167835,10z/data=!4m8!3m7!1s0xa1fd248c6daf6d05:0x543b21a0a70085df!8m2!3d-25.8690435!4d28.167835!9m1!1b1!16s%2Fg%2F11p2m868d4" target="_blank" rel="noopener">See all on Google</a></p>
+</section>
+
+<script>
+/* Reviews carousel. Deliberately separate from the .gshow gallery engine:
+   that one cycles <img> children and three of them share a staggered clock.
+   This cycles whole cards, needs a slower beat because people read them,
+   and must not be caught by the build's "3 slideshows" count. */
+(function(){
+  var cars = document.querySelectorAll('.cb-rev-car');
+  if(!cars.length) return;
+  var reduce = window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  [].forEach.call(cars, function(car){
+    var cards = car.querySelectorAll('.cb-rev'),
+        dots  = car.querySelectorAll('.cb-rev-dots button'),
+        ms    = parseInt(car.getAttribute('data-ms'), 10) || 4000,
+        i = 0, timer = null;
+    if(cards.length < 2) return;
+
+    function show(n){
+      cards[i].classList.remove('on'); if(dots[i]) dots[i].classList.remove('on');
+      i = n;
+      cards[i].classList.add('on');    if(dots[i]) dots[i].classList.add('on');
+    }
+    function step(){ show((i + 1) % cards.length); }
+    function start(){ if(timer || reduce) return; timer = setInterval(step, ms); }
+    function stop(){ if(timer){ clearInterval(timer); timer = null; } }
+
+    /* reading stops the clock; a click gives you a full interval on that card */
+    car.addEventListener('mouseenter', stop);
+    car.addEventListener('mouseleave', start);
+    car.addEventListener('focusin', stop);
+
+    [].forEach.call(dots, function(dot, n){
+      dot.addEventListener('click', function(){
+        stop(); show(n);
+        if(!reduce){ timer = setInterval(step, ms); }
+      });
+    });
+
+    start();
+  });
+})();
+</script>
 
 </div><!-- /kids -->
 
